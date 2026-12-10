@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    branches: [main]
+    branches: [main, fix/attachments-build-and-gemini]
     paths: ["mobile/**", ".github/workflows/android-apk.yml"]
   pull_request:
     branches: [main]
@@ -45,7 +45,7 @@ jobs:
           for permission in permissions:
               name = permission.split('"')[1]
               if name not in manifest:
-                  manifest = manifest.replace("<application", permission + "\\n    <application", 1)
+                  manifest = manifest.replace("<application", permission + "\n    <application", 1)
           if 'android.permission.INTERNET' not in manifest:
               raise SystemExit("INTERNET permission was not added to the release manifest")
           path.write_text(manifest)
