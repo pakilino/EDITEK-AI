@@ -26,12 +26,16 @@ jobs:
           mkdir -p /tmp/editek-ai-source
           cp pubspec.yaml /tmp/editek-ai-source/pubspec.yaml
           cp -R lib /tmp/editek-ai-source/lib
+          if [ -d assets ]; then cp -R assets /tmp/editek-ai-source/assets; fi
           flutter create --platforms=android --org com.editek --project-name editek_ai --overwrite .
           cp /tmp/editek-ai-source/pubspec.yaml pubspec.yaml
           rm -rf lib
           cp -R /tmp/editek-ai-source/lib lib
+          if [ -d /tmp/editek-ai-source/assets ]; then cp -R /tmp/editek-ai-source/assets assets; fi
       - name: Install packages
         run: flutter pub get
+      - name: Generate launcher icon
+        run: dart run flutter_launcher_icons
       - name: Build debug APK
         run: flutter build apk --debug
       - name: Upload APK artifact
