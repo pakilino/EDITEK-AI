@@ -49,6 +49,18 @@ jobs:
           rsvg-convert -w 1024 -h 1024 assets/icon/editek_ai_icon.svg -o assets/icon/editek_ai_icon.png
       - name: Install packages
         run: flutter pub get
+      - name: Patch file_picker Android compile SDK
+        run: |
+          FILE_PICKER_GRADLE="$(find "$HOME/.pub-cache" -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' | head -n 1)"
+          if [ -z "$FILE_PICKER_GRADLE" ]; then
+            echo "file_picker Android Gradle file not found"; exit 1
+          fi
+          echo "Patching $FILE_PICKER_GRADLE"
+          sed -i -E 's/(compileSdkVersion|compileSdk)[[:space:]]+34/\1 36/g; s/compileSdk[[:space:]]*=[[:space:]]*34/compileSdk = 36/g' "$FILE_PICKER_GRADLE"
+          grep -n 'compileSdk' "$FILE_PICKER_GRADLE"
+          if grep -Eq '(compileSdkVersion|compileSdk)[[:space:]]+34|compileSdk[[:space:]]*=[[:space:]]*34' "$FILE_PICKER_GRADLE"; then
+            echo "file_picker is still configured for Android API 34"; exit 1
+          fi
       - name: Generate launcher icon
         run: dart run flutter_launcher_icons
       - name: Build debug APK
