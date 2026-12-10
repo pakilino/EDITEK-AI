@@ -30,7 +30,7 @@ class ChatPage extends StatefulWidget {
 class _ChatPageState extends State<ChatPage> {
   static const apiBaseUrl = String.fromEnvironment(
     'EDITEK_AI_API_URL',
-    defaultValue: 'https://l1da4m8o.basicdeploy.com',
+    defaultValue: 'https://calculator-gemini-proxy.vercel.app/api/editek',
   );
 
   final controller = TextEditingController();
@@ -96,18 +96,21 @@ class _ChatPageState extends State<ChatPage> {
     scrollToBottom();
 
     try {
-      final uri = Uri.parse('$apiBaseUrl/v1/chat');
+      final uri = Uri.parse(apiBaseUrl);
       final result = await http.post(
         uri,
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'messages': messages}),
-      ).timeout(const Duration(seconds: 60));
+        body: jsonEncode({'prompt': text}),
+      ).timeout(const Duration(seconds: 55));
 
-      if (result.statusCode != 200) {
-        throw Exception('AI server returned ${result.statusCode}.');
-      }
       final data = jsonDecode(result.body) as Map<String, dynamic>;
-      final reply = data['reply'] as String? ?? 'I could not produce a reply.';
+      if (result.statusCode != 200) {
+        final message = data['error'] as String? ?? 'AI server returned ${result.statusCode}.';
+        throw Exception(message);
+      }
+      final reply = data['summary'] as String?
+          ?? data['reply'] as String?
+          ?? 'I could not produce a reply.';
       setState(() => messages.add({'role': 'assistant', 'content': reply}));
     } catch (error) {
       setState(() => messages.add({'role': 'assistant', 'content': 'Connection notice: $error'}));
