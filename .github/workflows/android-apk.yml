@@ -1,0 +1,43 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/android-apk.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/android-apk.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android platform files
+        run: |
+          mkdir -p /tmp/editek-ai-source
+          cp pubspec.yaml /tmp/editek-ai-source/pubspec.yaml
+          cp -R lib /tmp/editek-ai-source/lib
+          flutter create --platforms=android --org com.editek --project-name editek_ai --overwrite .
+          cp /tmp/editek-ai-source/pubspec.yaml pubspec.yaml
+          rm -rf lib
+          cp -R /tmp/editek-ai-source/lib lib
+      - name: Install packages
+        run: flutter pub get
+      - name: Build debug APK
+        run: flutter build apk --debug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: editek-ai-debug-apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
