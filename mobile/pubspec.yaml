@@ -24,6 +24,6 @@ flutter:
 
 flutter_launcher_icons:
   android: true
-  image_path: assets/icon/editek_ai_icon.jpg
+  image_path: assets/icon/editek_ai_icon.png
   adaptive_icon_background: "#06143B"
-  adaptive_icon_foreground: assets/icon/editek_ai_icon.jpg
+  adaptive_icon_foreground: assets/icon/editek_ai_icon.png
