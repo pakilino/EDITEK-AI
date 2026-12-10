@@ -26,18 +26,49 @@ jobs:
           mkdir -p /tmp/editek-ai-source
           cp pubspec.yaml /tmp/editek-ai-source/pubspec.yaml
           cp -R lib /tmp/editek-ai-source/lib
+          if [ -d assets ]; then cp -R assets /tmp/editek-ai-source/assets; fi
           flutter create --platforms=android --org com.editek --project-name editek_ai --overwrite .
           cp /tmp/editek-ai-source/pubspec.yaml pubspec.yaml
           rm -rf lib
           cp -R /tmp/editek-ai-source/lib lib
+          if [ -d /tmp/editek-ai-source/assets ]; then cp -R /tmp/editek-ai-source/assets assets; fi
+      - name: Set Android compile SDK to 36
+        run: |
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/' android/app/build.gradle
+          else
+            echo "Android app Gradle file not found"; exit 1
+          fi
+          grep -n 'compileSdk' android/app/build.gradle* || true
+      - name: Convert launcher artwork to PNG
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert -w 1024 -h 1024 assets/icon/editek_ai_icon.svg -o assets/icon/editek_ai_icon.png
       - name: Install packages
         run: flutter pub get
-      - name: Build debug APK
-        run: flutter build apk --debug
-      - name: Upload APK artifact
+      - name: Patch file_picker Android compile SDK
+        run: |
+          FILE_PICKER_GRADLE="$(find "$HOME/.pub-cache/hosted/pub.dev" -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' | grep -v '/example/' | head -n 1)"
+          if [ -z "$FILE_PICKER_GRADLE" ]; then
+            echo "file_picker Android Gradle file not found"; exit 1
+          fi
+          echo "Patching $FILE_PICKER_GRADLE"
+          sed -i -E 's/(compileSdkVersion|compileSdk)[[:space:]]+34/\1 36/g; s/compileSdk[[:space:]]*=[[:space:]]*34/compileSdk = 36/g' "$FILE_PICKER_GRADLE"
+          grep -n 'compileSdk' "$FILE_PICKER_GRADLE"
+          if grep -Eq '(compileSdkVersion|compileSdk)[[:space:]]+34|compileSdk[[:space:]]*=[[:space:]]*34' "$FILE_PICKER_GRADLE"; then
+            echo "file_picker is still configured for Android API 34"; exit 1
+          fi
+      - name: Generate launcher icon
+        run: dart run flutter_launcher_icons
+      - name: Build release APKs (one per Android CPU architecture)
+        run: flutter build apk --release --split-per-abi
+      - name: Upload release APKs
         uses: actions/upload-artifact@v4
         with:
-          name: editek-ai-debug-apk
-          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          name: editek-ai-release-apks
+          path: mobile/build/app/outputs/flutter-apk/*-release.apk
           if-no-files-found: error
           retention-days: 14
