@@ -32,6 +32,25 @@ jobs:
           rm -rf lib
           cp -R /tmp/editek-ai-source/lib lib
           if [ -d /tmp/editek-ai-source/assets ]; then cp -R /tmp/editek-ai-source/assets assets; fi
+      - name: Add Android network permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          manifest = path.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+          ]
+          for permission in permissions:
+              name = permission.split('"')[1]
+              if name not in manifest:
+                  manifest = manifest.replace("<application", permission + "\\n    <application", 1)
+          if 'android.permission.INTERNET' not in manifest:
+              raise SystemExit("INTERNET permission was not added to the release manifest")
+          path.write_text(manifest)
+          print("Release manifest includes INTERNET and ACCESS_NETWORK_STATE.")
+          PY
       - name: Install Android API 36 and set compile SDK
         run: |
           SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
@@ -80,12 +99,12 @@ jobs:
           fi
       - name: Generate launcher icon
         run: dart run flutter_launcher_icons
-      - name: Build release APKs (one per Android CPU architecture)
-        run: flutter build apk --release --split-per-abi
-      - name: Upload release APKs
+      - name: Build one universal release APK
+        run: flutter build apk --release
+      - name: Upload universal release APK
         uses: actions/upload-artifact@v4
         with:
-          name: editek-ai-release-apks
-          path: mobile/build/app/outputs/flutter-apk/*-release.apk
+          name: editek-ai-universal-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
