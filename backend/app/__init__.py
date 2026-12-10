@@ -1,0 +1,1 @@
+"""EDITEK AI backend package."""
