@@ -35,9 +35,9 @@ class ChatAttachment {
 }
 
 class _ChatPageState extends State<ChatPage> {
-  static const apiBaseUrl = String.fromEnvironment(
-    'EDITEK_AI_API_URL',
-    defaultValue: 'https://l1da4m8o.basicdeploy.com',
+  // EDITEK AI talks directly to the dedicated Vercel Gemini function.
+  static final Uri apiUri = Uri.parse(
+    'https://calculator-gemini-proxy.vercel.app/api/editek',
   );
 
   final controller = TextEditingController();
@@ -107,21 +107,38 @@ class _ChatPageState extends State<ChatPage> {
     scrollToBottom();
 
     try {
-      final uri = Uri.parse('$apiBaseUrl/v1/chat');
+      // The Vercel EDITEK endpoint accepts a single prompt. Include the
+      // conversation so follow-up questions retain their context.
+      final prompt = messages.map((message) {
+        final role = message['role'] == 'assistant' ? 'EDITEK AI' : 'User';
+        return '$role: ${message['content'] ?? ''}';
+      }).join('\n\n');
+
       final result = await http.post(
-        uri,
+        apiUri,
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'messages': messages}),
-      ).timeout(const Duration(seconds: 60));
+        body: jsonEncode({'prompt': prompt}),
+      ).timeout(const Duration(seconds: 55));
 
       if (result.statusCode != 200) {
-        throw Exception('AI server returned ${result.statusCode}.');
+        String detail = 'AI server returned ${result.statusCode}.';
+        try {
+          final errorData = jsonDecode(result.body) as Map<String, dynamic>;
+          if (errorData['error'] is String) detail = errorData['error'] as String;
+        } catch (_) {}
+        throw Exception(detail);
       }
+
       final data = jsonDecode(result.body) as Map<String, dynamic>;
-      final reply = data['reply'] as String? ?? 'I could not produce a reply.';
+      final reply = data['summary'] as String? ??
+          data['reply'] as String? ??
+          'I could not produce a reply.';
       setState(() => messages.add({'role': 'assistant', 'content': reply}));
     } catch (error) {
-      setState(() => messages.add({'role': 'assistant', 'content': 'Connection notice: $error'}));
+      setState(() => messages.add({
+            'role': 'assistant',
+            'content': 'Connection notice: $error',
+          }));
     } finally {
       if (mounted) {
         setState(() => sending = false);
@@ -238,7 +255,7 @@ class _ChatPageState extends State<ChatPage> {
                       const Padding(
                         padding: EdgeInsets.only(left: 6, bottom: 6),
                         child: Text(
-                          'Selected on this device. Sending files to the AI will be enabled in a later update.',
+                          'Attachments can be selected here; sending them to AI is coming in a later update.',
                           style: TextStyle(fontSize: 10, color: Colors.grey),
                         ),
                       ),
