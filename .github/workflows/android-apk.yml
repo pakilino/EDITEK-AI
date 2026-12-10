@@ -86,6 +86,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: editek-ai-release-apks
-          path: build/app/outputs/flutter-apk/*-release.apk
+          path: mobile/build/app/outputs/flutter-apk/*-release.apk
           if-no-files-found: error
           retention-days: 14
