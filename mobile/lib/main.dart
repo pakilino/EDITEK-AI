@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 void main() => runApp(const EditekAiApp());
 
@@ -33,8 +35,55 @@ class _ChatPageState extends State<ChatPage> {
 
   final controller = TextEditingController();
   final scrollController = ScrollController();
+  final imagePicker = ImagePicker();
   final messages = <Map<String, String>>[];
+  final attachments = <PlatformFile>[];
   bool sending = false;
+
+  Future<void> pickAttachments() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        allowMultiple: true,
+        type: FileType.any,
+      );
+      if (result == null || result.files.isEmpty || !mounted) return;
+      setState(() => attachments.addAll(result.files));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open files: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> scanWithCamera() async {
+    try {
+      final photo = await imagePicker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 85,
+        maxWidth: 2048,
+        maxHeight: 2048,
+      );
+      if (photo == null || !mounted) return;
+      final size = await photo.length();
+      setState(() {
+        attachments.add(
+          PlatformFile(name: photo.name, path: photo.path, size: size),
+        );
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open camera: $error')),
+        );
+      }
+    }
+  }
+
+  void removeAttachment(int index) {
+    setState(() => attachments.removeAt(index));
+  }
 
   Future<void> sendMessage() async {
     final text = controller.text.trim();
@@ -147,27 +196,76 @@ class _ChatPageState extends State<ChatPage> {
             if (sending) const LinearProgressIndicator(minHeight: 2),
             SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                child: Row(
+                padding: const EdgeInsets.fromLTRB(8, 8, 12, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: controller,
-                        minLines: 1,
-                        maxLines: 5,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => sendMessage(),
-                        decoration: const InputDecoration(
-                          hintText: 'Ask EDITEK AI...',
-                          border: OutlineInputBorder(),
+                    if (attachments.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 4),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            for (var i = 0; i < attachments.length; i++)
+                              InputChip(
+                                avatar: const Icon(Icons.attach_file, size: 16),
+                                label: SizedBox(
+                                  width: 110,
+                                  child: Text(
+                                    attachments[i].name,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                onDeleted: () => removeAttachment(i),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      onPressed: sending ? null : sendMessage,
-                      icon: const Icon(Icons.send),
-                      tooltip: 'Send message',
+                      const Padding(
+                        padding: EdgeInsets.only(left: 6, bottom: 6),
+                        child: Text(
+                          'Selected on this device. Sending files to the AI will be enabled in a later update.',
+                          style: TextStyle(fontSize: 10, color: Colors.grey),
+                        ),
+                      ),
+                    ],
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: sending ? null : pickAttachments,
+                          icon: const Icon(Icons.add_circle_outline),
+                          tooltip: 'Add attachments',
+                        ),
+                        IconButton(
+                          onPressed: sending ? null : scanWithCamera,
+                          icon: const Icon(Icons.camera_alt_outlined),
+                          tooltip: 'Scan with camera',
+                        ),
+                        const SizedBox(width: 2),
+                        Expanded(
+                          child: TextField(
+                            controller: controller,
+                            minLines: 1,
+                            maxLines: 5,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => sendMessage(),
+                            decoration: const InputDecoration(
+                              hintText: 'Ask EDITEK AI...',
+                              border: OutlineInputBorder(),
+                              contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          onPressed: sending ? null : sendMessage,
+                          icon: const Icon(Icons.send),
+                          tooltip: 'Send message',
+                        ),
+                      ],
                     ),
                   ],
                 ),
