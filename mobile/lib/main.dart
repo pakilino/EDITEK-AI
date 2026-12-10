@@ -28,7 +28,7 @@ class ChatPage extends StatefulWidget {
 class _ChatPageState extends State<ChatPage> {
   static const apiBaseUrl = String.fromEnvironment(
     'EDITEK_AI_API_URL',
-    defaultValue: 'https://YOUR-EDITEK-AI-SERVER.example.com',
+    defaultValue: 'https://l1da4m8o.basicdeploy.com',
   );
 
   final controller = TextEditingController();
@@ -48,9 +48,6 @@ class _ChatPageState extends State<ChatPage> {
 
     try {
       final uri = Uri.parse('$apiBaseUrl/v1/chat');
-      if (uri.host == 'YOUR-EDITEK-AI-SERVER.example.com') {
-        throw Exception('The AI server has not been configured yet.');
-      }
       final result = await http.post(
         uri,
         headers: {'Content-Type': 'application/json'},
