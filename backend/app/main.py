@@ -2,7 +2,7 @@ import os
 from typing import Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
 
@@ -69,7 +69,6 @@ async def status():
 @app.post("/v1/chat", response_model=ChatResponse)
 async def chat(
     request: ChatRequest,
-    http_request: Request,
     x_app_key: str | None = Header(default=None, alias="X-App-Key"),
 ):
     expected_key = os.getenv("APP_API_KEY")
