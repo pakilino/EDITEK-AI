@@ -63,12 +63,12 @@ jobs:
           fi
       - name: Generate launcher icon
         run: dart run flutter_launcher_icons
-      - name: Build debug APK
-        run: flutter build apk --debug
-      - name: Upload APK artifact
+      - name: Build release APKs (one per Android CPU architecture)
+        run: flutter build apk --release --split-per-abi
+      - name: Upload release APKs
         uses: actions/upload-artifact@v4
         with:
-          name: editek-ai-debug-apk
-          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          name: editek-ai-release-apks
+          path: mobile/build/app/outputs/flutter-apk/*-release.apk
           if-no-files-found: error
           retention-days: 14
