@@ -27,6 +27,13 @@ class ChatPage extends StatefulWidget {
   State<ChatPage> createState() => _ChatPageState();
 }
 
+class ChatAttachment {
+  const ChatAttachment({required this.name, required this.path, required this.size});
+  final String name;
+  final String? path;
+  final int size;
+}
+
 class _ChatPageState extends State<ChatPage> {
   static const apiBaseUrl = String.fromEnvironment(
     'EDITEK_AI_API_URL',
@@ -37,7 +44,7 @@ class _ChatPageState extends State<ChatPage> {
   final scrollController = ScrollController();
   final imagePicker = ImagePicker();
   final messages = <Map<String, String>>[];
-  final attachments = <PlatformFile>[];
+  final attachments = <ChatAttachment>[];
   bool sending = false;
 
   Future<void> pickAttachments() async {
@@ -47,7 +54,11 @@ class _ChatPageState extends State<ChatPage> {
         type: FileType.any,
       );
       if (result == null || result.files.isEmpty || !mounted) return;
-      setState(() => attachments.addAll(result.files));
+      setState(() => attachments.addAll(result.files.map((file) => ChatAttachment(
+            name: file.name,
+            path: file.path,
+            size: file.size,
+          ))));
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -69,7 +80,7 @@ class _ChatPageState extends State<ChatPage> {
       final size = await photo.length();
       setState(() {
         attachments.add(
-          PlatformFile(name: photo.name, path: photo.path, size: size),
+          ChatAttachment(name: photo.name, path: photo.path, size: size),
         );
       });
     } catch (error) {
