@@ -201,7 +201,7 @@ class _ChatPageState extends State<ChatPage> {
                       },
                     ),
             ),
-            if (sending) const LinearProgressIndicator(minHeight: 2),
+
             SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(8, 8, 12, 12),
