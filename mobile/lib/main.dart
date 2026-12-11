@@ -118,11 +118,15 @@ class _ChatPageState extends State<ChatPage> {
         if (imageBase64 != null) 'imageBase64': imageBase64,
         if (data['mimeType'] is String) 'mimeType': data['mimeType'] as String,
       }));
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
+        final rawMessage = error.toString();
+        final message = rawMessage.startsWith('Exception: ')
+            ? rawMessage.substring('Exception: '.length)
+            : 'I could not connect to EDITEK AI. Please check your internet connection and try again.';
         setState(() => messages.add({
           'role': 'assistant',
-          'content': 'I could not reach EDITEK AI just now. Please check your internet connection and try again.',
+          'content': message,
         }));
       }
     } finally {
