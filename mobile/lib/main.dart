@@ -101,7 +101,7 @@ class _ChatPageState extends State<ChatPage> {
         uri,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'prompt': text}),
-      ).timeout(const Duration(seconds: 55));
+      ).timeout(const Duration(seconds: 65));
 
       final data = jsonDecode(result.body) as Map<String, dynamic>;
       if (result.statusCode != 200) {
@@ -112,8 +112,13 @@ class _ChatPageState extends State<ChatPage> {
           ?? data['reply'] as String?
           ?? 'I could not produce a reply.';
       setState(() => messages.add({'role': 'assistant', 'content': reply}));
-    } catch (error) {
-      setState(() => messages.add({'role': 'assistant', 'content': 'Connection notice: $error'}));
+    } catch (_) {
+      if (mounted) {
+        setState(() => messages.add({
+          'role': 'assistant',
+          'content': 'I could not reach EDITEK AI just now. Please check your internet connection and try again.',
+        }));
+      }
     } finally {
       if (mounted) {
         setState(() => sending = false);
