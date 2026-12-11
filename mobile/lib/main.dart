@@ -110,8 +110,14 @@ class _ChatPageState extends State<ChatPage> {
       }
       final reply = data['summary'] as String?
           ?? data['reply'] as String?
-          ?? 'I could not produce a reply.';
-      setState(() => messages.add({'role': 'assistant', 'content': reply}));
+          ?? '';
+      final imageBase64 = data['imageBase64'] as String?;
+      setState(() => messages.add({
+        'role': 'assistant',
+        'content': reply,
+        if (imageBase64 != null) 'imageBase64': imageBase64,
+        if (data['mimeType'] is String) 'mimeType': data['mimeType'] as String,
+      }));
     } catch (_) {
       if (mounted) {
         setState(() => messages.add({
@@ -195,7 +201,28 @@ class _ChatPageState extends State<ChatPage> {
                                   : Theme.of(context).colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(16),
                             ),
-                            child: Text(message['content'] ?? ''),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if ((message['content'] ?? '').isNotEmpty)
+                                  Text(message['content']!),
+                                if (message['imageBase64'] != null) ...[
+                                  if ((message['content'] ?? '').isNotEmpty)
+                                    const SizedBox(height: 8),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Image.memory(
+                                      base64Decode(message['imageBase64']!),
+                                      fit: BoxFit.contain,
+                                      width: 280,
+                                      errorBuilder: (context, error, stack) =>
+                                          const Text('The generated image could not be displayed.'),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         );
                       },
